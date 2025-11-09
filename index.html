@@ -1,0 +1,753 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>AgriPulse Niger - Information Agricole</title>
+    <!-- Chargement de Tailwind CSS pour un style moderne et responsive -->
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        /* Définition des couleurs personnalisées pour Tailwind */
+        :root {
+            --color-primary: #228B22; /* Vert Agricole */
+            --color-accent: #F0E68C; /* Beige Clair */
+            --color-text: #1A1A1A; /* Noir Doux */
+            --color-secondary: #FFFFFF;
+        }
+
+        .bg-primary { background-color: var(--color-primary); }
+        .text-primary { color: var(--color-primary); }
+        .bg-accent { background-color: var(--color-accent); }
+        .border-primary { border-color: var(--color-primary); }
+
+        /* Style général épuré avec Poppins (simulé par sans-serif) */
+        body {
+            font-family: 'Inter', sans-serif; /* Utilisation de Inter par défaut */
+            background-color: #F5F5F5; /* Gris clair comme couleur d'accentuation du fond */
+            color: var(--color-text);
+            overflow-x: hidden; /* Empêcher le défilement horizontal */
+        }
+        
+        /* Conteneur principal (simule l'écran du téléphone pour un meilleur focus) */
+        #app-container {
+            width: 100%;
+            max-width: 400px;
+            height: 100vh;
+            max-height: 800px;
+            margin: auto;
+            position: relative;
+            box-shadow: 0px 0px 30px rgba(0, 0, 0, 0.2);
+            overflow: hidden; 
+            background-color: var(--color-secondary);
+            border-radius: 16px; /* Ajout d'un arrondi au conteneur principal */
+        }
+
+        /* Styles globaux du Design System */
+        .card {
+            background-color: var(--color-secondary);
+            border-radius: 12px; 
+            box-shadow: 0px 4px 12px rgba(0,0,0,0.1); 
+            padding: 16px; 
+        }
+
+        .btn-primary {
+            background-color: var(--color-primary);
+            color: var(--color-secondary);
+            padding: 12px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        .btn-primary:hover { background-color: #176B17; } 
+
+        .btn-secondary {
+            background-color: var(--color-secondary);
+            color: var(--color-primary);
+            border: 2px solid var(--color-primary);
+            padding: 10px 24px;
+            border-radius: 12px;
+            font-weight: 600;
+            transition: background-color 0.3s;
+        }
+        .btn-secondary:hover { background-color: #F0F0F0; }
+
+        .input-group {
+            margin-bottom: 16px;
+        }
+
+        .input-field {
+            width: 100%;
+            padding: 12px 16px 12px 40px; 
+            border: 1px solid #D1D5DB;
+            border-radius: 12px;
+            transition: border-color 0.3s;
+        }
+        .input-field:focus {
+            border-color: var(--color-primary);
+            outline: none;
+        }
+
+        /* CORRECTION CRITIQUE: Utilisation de opacity/visibility pour le masquage */
+        .screen {
+            position: absolute;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            /* Par défaut, l'écran est caché */
+            opacity: 0;
+            visibility: hidden; 
+            pointer-events: none; /* Désactiver l'interaction quand il est caché */
+            overflow-y: auto;
+            /* Le visibility passe à 'hidden' après la durée de transition (0.3s) */
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, visibility 0s 0.3s; 
+            padding-bottom: 80px; 
+            z-index: 1; /* Assurer que les écrans ne se superposent pas par défaut */
+        }
+
+        .screen.active {
+            opacity: 1;
+            visibility: visible;
+            pointer-events: auto; /* Activer l'interaction quand il est actif */
+            transform: translateX(0) !important; /* S'assurer qu'il est centré */
+            /* Pas de délai pour la visibilité de l'écran actif */
+            transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, visibility 0s; 
+            z-index: 5; /* Toujours au-dessus */
+        }
+        
+        /* Initial states for transitions (entrant) */
+        .slide-left-enter { opacity: 0; transform: translateX(100%); }
+        .slide-right-enter { opacity: 0; transform: translateX(-100%); }
+        
+        /* Exit states for transitions (sortant) */
+        .slide-left-exit { opacity: 0; transform: translateX(-100%); transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, visibility 0s 0.3s; }
+        .slide-right-exit { opacity: 0; transform: translateX(100%); transition: opacity 0.3s ease-in-out, transform 0.3s ease-in-out, visibility 0s 0.3s; }
+        .fade-exit { opacity: 0; transition: opacity 0.3s ease-in-out, visibility 0s 0.3s; }
+        /* FIN DES CORRECTIONS CSS */
+
+        /* Chatbot flottant */
+        #chatbot-btn {
+            position: fixed;
+            bottom: 96px; 
+            right: 24px;
+            width: 56px;
+            height: 56px;
+            border-radius: 50%;
+            box-shadow: 0px 4px 12px rgba(0,0,0,0.2);
+            z-index: 50;
+        }
+
+        /* Header commun */
+        .header {
+            padding: 16px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            position: sticky;
+            top: 0;
+            z-index: 10;
+            background-color: var(--color-secondary);
+            box-shadow: 0 2px 4px rgba(0,0,0,0.05);
+        }
+
+        /* Navigation inférieure */
+        .nav-bar {
+            position: fixed;
+            bottom: 0;
+            width: 100%;
+            max-width: 400px;
+            display: flex;
+            justify-content: space-around;
+            background-color: var(--color-secondary);
+            box-shadow: 0 -4px 12px rgba(0,0,0,0.1);
+            border-radius: 12px 12px 0 0;
+            padding: 8px 0;
+            z-index: 20;
+        }
+        .nav-item {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            padding: 8px;
+            color: #6B7280;
+            transition: color 0.3s;
+        }
+        .nav-item.active {
+            color: var(--color-primary);
+        }
+
+        /* SVG Icon for placeholder (simple, basé sur Material Icons) */
+        .icon-svg {
+            width: 24px;
+            height: 24px;
+            fill: currentColor;
+        }
+    </style>
+</head>
+<body>
+
+<div id="app-container">
+
+    <!-- Bouton flottant Chatbot IA -->
+    <button id="chatbot-btn" class="bg-primary text-white flex items-center justify-center hidden" onclick="navigate('Screen_Chatbot')">
+        <!-- SVG d'une bulle de chat -->
+        <svg class="icon-svg fill-white" viewBox="0 0 24 24"><path d="M20 2H4C2.9 2 2 2.9 2 4V16C2 17.1 2.9 18 4 18H8L12 22L16 18H20C21.1 18 22 17.1 22 16V4C22 2.9 21.1 2 20 2ZM11 14H13V12H11V14ZM11 10H13V6H11V10Z"/></svg>
+    </button>
+
+    <!-- Header Commun (Utilisé sur tous les écrans sauf Splash et Auth) -->
+    <div id="common-header" class="header hidden">
+        <div class="text-xl font-semibold text-primary">
+            AgriPulse Niger
+        </div>
+        <!-- Bouton de navigation vers l'écran de Profil (Screen_Suivi) -->
+        <button onclick="navigate('Screen_Suivi')" class="w-8 h-8 rounded-full bg-accent flex items-center justify-center text-sm font-bold">
+            <!-- SVG Utilisateur -->
+            <svg class="icon-svg text-primary" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 5C13.66 5 15 6.34 15 8C15 9.66 13.66 11 12 11C10.34 11 9 9.66 9 8C9 6.34 10.34 5 12 5ZM12 19.2C9.5 19.2 7.29 17.92 6 15.96C6.03 13.99 10 12.9 12 12.9C13.99 12.9 17.97 13.99 18 15.96C16.71 17.92 14.5 19.2 12 19.2Z"/></svg>
+        </button>
+    </div>
+
+    <!-- Barre de Navigation Inférieure -->
+    <div id="nav-bar" class="nav-bar hidden">
+        <button class="nav-item active" data-target="Screen_Accueil" onclick="navigate('Screen_Accueil')">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M10 20V14H14V20H19V12H22L12 3L2 12H5V20H10Z"/></svg>
+            <span class="text-xs mt-1 font-medium">Accueil</span>
+        </button>
+        <button class="nav-item" data-target="Screen_Selection" onclick="navigate('Screen_Selection')">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M14 6L10 18H8L12 6H14ZM16 4H21C21.55 4 22 4.45 22 5V19C22 19.55 21.55 20 21 20H16V22H14V20H10V22H8V20H3C2.45 20 2 19.55 2 19V5C2 4.45 2.45 4 3 4H8V2H10V4H14V2H16V4Z"/></svg>
+            <span class="text-xs mt-1 font-medium">Cultures</span>
+        </button>
+        <button class="nav-item" data-target="Screen_Paiement" onclick="navigate('Screen_Paiement')">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M21 18H2V4C2 2.9 2.9 2 4 2H20C21.1 2 22 2.9 22 4V16C22 17.1 21.1 18 20 18ZM19 7H5V5H19V7ZM19 13H5V11H19V13ZM19 9H5V9.01L19 9.01V9Z"/></svg>
+            <span class="text-xs mt-1 font-medium">Marché</span>
+        </button>
+        <button class="nav-item" data-target="Screen_Suivi" onclick="navigate('Screen_Suivi')">
+            <svg class="icon-svg" viewBox="0 0 24 24"><path d="M12 4C14.21 4 16 5.79 16 8C16 10.21 14.21 12 12 12C9.79 12 8 10.21 8 8C8 5.79 9.79 4 12 4ZM12 14C16.42 14 20 15.79 20 18V20H4V18C4 15.79 7.58 14 12 14Z"/></svg>
+            <span class="text-xs mt-1 font-medium">Profil</span>
+        </button>
+    </div>
+
+    <!-- 1. Écran de démarrage (Splash) -->
+    <div id="Screen_Splash" class="screen active p-8 flex flex-col justify-center items-center text-center">
+        <div class="flex flex-col items-center justify-center flex-grow">
+            <div class="w-24 h-24 bg-primary rounded-full mb-6 flex items-center justify-center animate-spin-slow">
+                <!-- SVG de plante stylisée -->
+                <svg class="icon-svg fill-white w-12 h-12" viewBox="0 0 24 24"><path d="M12 2C7.03 2 3 6.03 3 11C3 16 12 22 12 22C12 22 21 16 21 11C21 6.03 16.97 2 12 2ZM12 15C10.34 15 9 13.66 9 12C9 10.34 10.34 9 12 9C13.66 9 15 10.34 15 12C15 13.66 13.66 15 12 15Z"/></svg>
+            </div>
+            <h1 class="text-3xl font-bold mb-4">AgriPulse Niger</h1>
+            <p class="text-lg text-gray-600">Vos prix du marché et conseils, même sans réseau.</p>
+        </div>
+        <button class="btn-primary w-full mt-10" onclick="navigate('Screen_Auth')">Commencer</button>
+    </div>
+
+    <!-- 2. Écran d’inscription / Connexion (Auth) -->
+    <div id="Screen_Auth" class="screen p-6 flex flex-col justify-between">
+        <button onclick="navigate('Screen_Splash', false, 'slide-right')" class="absolute top-4 left-4 text-primary font-semibold text-2xl mt-1">&larr;</button>
+        <div class="mt-12">
+            <h2 class="text-2xl font-semibold mb-6">Bienvenue sur AgriPulse Niger</h2>
+            
+            <div class="input-group relative">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                    <!-- Icône utilisateur -->
+                    <svg class="icon-svg w-5 h-5" viewBox="0 0 24 24"><path d="M12 12C13.1 12 14 11.1 14 10C14 8.9 13.1 8 12 8C10.9 8 10 8.9 10 10C10 11.1 10.9 12 12 12ZM12 14C9.33 14 4 15.34 4 18V20H20V18C20 15.34 14.67 14 12 14Z"/></svg>
+                </span>
+                <input type="text" placeholder="Nom complet" class="input-field pl-12">
+            </div>
+
+            <div class="input-group relative">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                    <!-- Icône email/téléphone -->
+                    <svg class="icon-svg w-5 h-5" viewBox="0 0 24 24"><path d="M20 4H4C2.9 4 2 4.9 2 6V18C2 19.1 2.9 20 4 20H20C21.1 20 22 19.1 22 18V6C22 4.9 21.1 4 20 4ZM20 8L12 13L4 8V6L12 11L20 6V8Z"/></svg>
+                </span>
+                <input type="email" placeholder="Email / Numéro de téléphone" class="input-field pl-12">
+            </div>
+
+            <div class="input-group relative">
+                <span class="absolute left-4 top-1/2 -translate-y-1/2 text-gray-400">
+                    <!-- Icône cadenas -->
+                    <svg class="icon-svg w-5 h-5" viewBox="0 0 24 24"><path d="M18 8H17V6C17 3.24 14.76 1 12 1C9.24 1 7 3.24 7 6V8H6C4.9 8 4 8.9 4 10V20C4 21.1 4.9 22 6 22H18C19.1 22 20 21.1 20 20V10C20 8.9 19.1 8 18 8ZM12 17C10.9 17 10 16.1 10 15C10 13.9 10.9 13 12 13C13.1 13 14 13.9 14 15C14 16.1 13.1 17 12 17ZM15 8H9V6C9 4.34 10.34 3 12 3C13.66 3 15 4.34 15 6V8Z"/></svg>
+                </span>
+                <input type="password" placeholder="Mot de passe" class="input-field pl-12">
+            </div>
+
+            <button class="btn-primary w-full mt-4" onclick="navigate('Screen_Accueil')">Créer mon Compte Agriculteur</button>
+
+            <button class="btn-secondary w-full mt-4" onclick="navigate('Screen_Accueil')">Se connecter (J'ai déjà un compte)</button>
+        </div>
+
+        <div class="text-center text-sm text-gray-500 mb-4">
+            <p>Obtenez les informations cruciales sans connexion après la première synchronisation.</p>
+        </div>
+    </div>
+
+    <!-- 3. Écran d’accueil (Tableau de bord) -->
+    <div id="Screen_Accueil" class="screen p-4">
+        <!-- Le header commun est géré par JS et s'affiche au-dessus -->
+        <div class="mt-16 space-y-4">
+            
+            <!-- Carte d'information principale (Météo du jour) -->
+            <div class="card bg-accent p-4">
+                <div class="flex justify-between items-center">
+                    <h3 class="text-lg font-semibold text-primary">Météo à Niamey (Aujourd'hui)</h3>
+                    <span class="text-sm font-medium text-primary">Synchronisé: 10:00</span>
+                </div>
+                <div class="flex items-center justify-between mt-2">
+                    <div class="flex items-center space-x-2">
+                        <!-- SVG Soleil/Nuage -->
+                        <svg class="icon-svg w-8 h-8 text-primary" viewBox="0 0 24 24"><path d="M12 17C14.76 17 17 14.76 17 12C17 9.24 14.76 7 12 7C9.24 7 7 9.24 7 12C7 14.76 9.24 17 12 17ZM12 3C12.55 3 13 3.45 13 4V6C13 6.55 12.55 7 12 7C11.45 7 11 6.55 11 6V4C11 3.45 11.45 3 12 3ZM4 12C4 11.45 3.55 11 3 11H1C0.45 11 0 11.45 0 12C0 12.55 0.45 13 1 13H3C3.55 13 4 12.55 4 12ZM21 11H19C18.45 11 18 11.45 18 12C18 12.55 18.45 13 19 13H21C21.55 13 22 12.55 22 12C22 11.45 21.55 11 21 11Z"/></svg>
+                        <span class="text-3xl font-bold">38°C</span>
+                    </div>
+                    <div class="text-right">
+                        <p class="font-medium">Ciel dégagé</p>
+                        <p class="text-sm text-gray-500">Vent : 15 km/h</p>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Carte des prix du marché local -->
+            <div class="card">
+                <h3 class="text-lg font-semibold mb-2">Prix du Marché (Dallol)</h3>
+                <div class="space-y-3">
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <span class="font-medium">Mil (le sac)</span>
+                        <span class="text-lg font-bold text-primary">18 500 F CFA</span>
+                    </div>
+                    <div class="flex justify-between items-center border-b pb-2">
+                        <span class="font-medium">Niébé (le sac)</span>
+                        <span class="text-lg font-bold text-primary">22 000 F CFA</span>
+                    </div>
+                    <div class="flex justify-between items-center">
+                        <span class="font-medium">Sorgho (le sac)</span>
+                        <span class="text-lg font-bold text-primary">15 000 F CFA</span>
+                    </div>
+                </div>
+            </div>
+            
+            <!-- Boutons rapides -->
+            <div class="grid grid-cols-2 gap-4">
+                <button class="card flex flex-col items-center p-3 text-primary transition duration-150 hover:bg-gray-50" onclick="navigate('Screen_Selection')">
+                    <svg class="icon-svg w-8 h-8" viewBox="0 0 24 24"><path d="M12 2C16.97 2 21 6.03 21 11C21 15.97 16.97 20 12 20C7.03 20 3 15.97 3 11C3 6.03 7.03 2 12 2ZM12 18C15.87 18 19 14.87 19 11C19 7.13 15.87 4 12 4C8.13 4 5 7.13 5 11C5 14.87 8.13 18 12 18ZM12 7C14.76 7 17 9.24 17 12H15C15 10.34 13.66 9 12 9C10.34 9 9 10.34 9 12H7C7 9.24 9.24 7 12 7Z"/></svg>
+                    <span class="text-sm font-medium mt-1">Conseils de Culture</span>
+                </button>
+                <button class="card flex flex-col items-center p-3 text-primary transition duration-150 hover:bg-gray-50" onclick="navigate('Screen_Paiement')">
+                    <svg class="icon-svg w-8 h-8" viewBox="0 0 24 24"><path d="M12 2C6.48 2 2 6.48 2 12C2 17.52 6.48 22 12 22C17.52 22 22 17.52 22 12C22 6.48 17.52 2 12 2ZM12 4C14.92 4 17.52 5.25 19.38 7.03L7.03 19.38C5.25 17.52 4 14.92 4 12C4 9.08 5.25 6.48 7.03 4.62L4.62 7.03C5.25 8.15 5.66 9.4 5.86 10.74L15.96 15.96C17.3 15.96 18.55 15.55 19.67 14.92L17.26 12.51C17.56 12.33 17.79 12.13 18 12C18 9.08 16.75 6.48 14.97 4.62L12 7.6V4.62C10.15 4.62 8.5 5.25 7.03 6.48L4.62 4.07C6.48 2.22 9.08 1 12 1V4Z"/></svg>
+                    <span class="text-sm font-medium mt-1">Alertes Marché</span>
+                </button>
+            </div>
+
+            <!-- Graphique de rendements simulé -->
+            <div class="card p-4">
+                <h3 class="text-lg font-semibold mb-3">Rendements (Niébé) - Année</h3>
+                <div class="h-32 bg-gray-100 rounded-lg flex items-end p-2 space-x-2">
+                    <!-- Graphique Barre simulé -->
+                    <div class="flex-1 bg-primary h-1/2 rounded-t-sm transition duration-300 hover:opacity-100 opacity-70" title="Jan: 50%"></div>
+                    <div class="flex-1 bg-primary h-3/4 rounded-t-sm transition duration-300 hover:opacity-100 opacity-80" title="Feb: 75%"></div>
+                    <div class="flex-1 bg-primary h-1/4 rounded-t-sm transition duration-300 hover:opacity-100 opacity-60" title="Mar: 25%"></div>
+                    <div class="flex-1 bg-primary h-full rounded-t-sm transition duration-300 hover:opacity-100 opacity-90" title="Avr: 100%"></div>
+                    <div class="flex-1 bg-primary h-2/3 rounded-t-sm transition duration-300 hover:opacity-100 opacity-85" title="Mai: 66%"></div>
+                    <div class="flex-1 bg-primary h-1/3 rounded-t-sm transition duration-300 hover:opacity-100 opacity-65" title="Juin: 33%"></div>
+                    <div class="flex-1 bg-primary h-4/5 rounded-t-sm transition duration-300 hover:opacity-100 opacity-95" title="Juil: 80%"></div>
+                </div>
+                <p class="text-xs text-gray-500 text-center mt-2">J F M A M J J</p>
+            </div>
+        </div>
+    </div>
+
+    <!-- 4. Écran de sélection de culture (remplace Opérateur) -->
+    <div id="Screen_Selection" class="screen p-4">
+        <div class="mt-16 space-y-4">
+            <h2 class="text-2xl font-semibold mb-4 px-2">Suivre vos Cultures</h2>
+            <p class="text-gray-600 mb-6 px-2">Sélectionnez la culture pour obtenir des conseils spécifiques, des alertes de maladies et les prix de marché associés.</p>
+            
+            <div class="space-y-3">
+                <!-- Carte 1: Mil -->
+                <div class="card flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition duration-150" onclick="navigate('Screen_Forfaits')">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-accent rounded-full flex items-center justify-center text-2xl">
+                            <span role="img" aria-label="Mil">🌾</span>
+                        </div>
+                        <span class="font-medium text-lg">Mil</span>
+                    </div>
+                    <svg class="icon-svg w-5 h-5 text-gray-400" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41L13.17 12L8.59 16.59L10 18L16 12L10 6Z"/></svg>
+                </div>
+                <!-- Carte 2: Niébé -->
+                <div class="card flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition duration-150" onclick="navigate('Screen_Forfaits')">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-accent rounded-full flex items-center justify-center text-2xl">
+                            <span role="img" aria-label="Niébé">🫛</span>
+                        </div>
+                        <span class="font-medium text-lg">Niébé (Haricot)</span>
+                    </div>
+                    <svg class="icon-svg w-5 h-5 text-gray-400" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41L13.17 12L8.59 16.59L10 18L16 12L10 6Z"/></svg>
+                </div>
+                <!-- Carte 3: Arachide -->
+                <div class="card flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition duration-150" onclick="navigate('Screen_Forfaits')">
+                    <div class="flex items-center space-x-3">
+                        <div class="w-10 h-10 bg-accent rounded-full flex items-center justify-center text-2xl">
+                            <span role="img" aria-label="Arachide">🥜</span>
+                        </div>
+                        <span class="font-medium text-lg">Arachide</span>
+                    </div>
+                    <svg class="icon-svg w-5 h-5 text-gray-400" viewBox="0 0 24 24"><path d="M10 6L8.59 7.41L13.17 12L8.59 16.59L10 18L16 12L10 6Z"/></svg>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 5. Écran de liste des Conseils (remplace Forfaits) -->
+    <div id="Screen_Forfaits" class="screen p-4">
+        <button onclick="navigate('Screen_Selection', false, 'slide-right')" class="absolute top-4 left-4 text-primary font-semibold text-2xl mt-1">&larr;</button>
+        <div class="mt-16 space-y-4">
+            <h2 class="text-2xl font-semibold mb-4 px-2">Conseils pour la Culture du Niébé</h2>
+            <p class="text-gray-600 mb-6 px-2">Toutes ces fiches sont disponibles hors ligne après le premier accès.</p>
+
+            <div class="space-y-3">
+                <!-- Carte 1: Fiche Technique -->
+                <div class="card p-4 hover:shadow-lg transition duration-150">
+                    <h3 class="font-semibold text-lg text-primary">Guide de Semis Optimaux</h3>
+                    <p class="text-sm text-gray-600 mt-1">Période idéale, densité, et choix de variété. (Fiche de 2 Mo)</p>
+                    <button class="btn-secondary text-sm mt-3" onclick="navigate('Screen_Creation')">Télécharger Fiche</button>
+                </div>
+                <!-- Carte 2: Maladies -->
+                <div class="card p-4 hover:shadow-lg transition duration-150">
+                    <h3 class="font-semibold text-lg text-primary">Identification et Traitement du Puceron</h3>
+                    <p class="text-sm text-gray-600 mt-1">Photographies et méthodes de lutte biologique/chimique.</p>
+                    <button class="btn-secondary text-sm mt-3" onclick="navigate('Screen_Creation')">Consulter Maintenant</button>
+                </div>
+                <!-- Carte 3: Récolte -->
+                <div class="card p-4 hover:shadow-lg transition duration-150">
+                    <h3 class="font-semibold text-lg text-primary">Techniques de Stockage (Post-Récolte)</h3>
+                    <p class="text-sm text-gray-600 mt-1">Réduisez les pertes avec des méthodes traditionnelles et modernes.</p>
+                    <button class="btn-secondary text-sm mt-3" onclick="navigate('Screen_Creation')">Consulter Maintenant</button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!-- 6. Création d'un Profil (remplace Création eSIM) -->
+    <div id="Screen_Creation" class="screen p-4">
+        <button onclick="navigate('Screen_Forfaits', false, 'slide-right')" class="absolute top-4 left-4 text-primary font-semibold text-2xl mt-1">&larr;</button>
+        <div class="mt-16 space-y-4">
+            <h2 class="text-2xl font-semibold mb-4 px-2">Vérification Agriculteur (KYC)</h2>
+            <p class="text-gray-600 mb-6 px-2">Ceci garantit l'accès aux financements et aux informations de marché sensibles.</p>
+
+            <ul class="steps space-y-4">
+                <li class="flex items-center space-x-3">
+                    <span class="w-8 h-8 bg-primary text-white rounded-full flex items-center justify-center font-bold">1</span>
+                    <span class="font-medium">Information de base (OK)</span>
+                </li>
+                <li class="flex items-center space-x-3">
+                    <span class="w-8 h-8 bg-accent text-primary rounded-full flex items-center justify-center font-bold">2</span>
+                    <span class="font-medium">Télécharger CNI ou Passeport</span>
+                </li>
+                <li class="flex items-center space-x-3">
+                    <span class="w-8 h-8 bg-gray-300 text-gray-600 rounded-full flex items-center justify-center font-bold">3</span>
+                    <span class="font-medium">Selfie de vérification</span>
+                </li>
+            </ul>
+
+            <button class="btn-secondary w-full mt-6">Télécharger Document</button>
+            <button class="btn-primary w-full mt-2" onclick="navigate('Screen_Activation')">Continuer (Simulé)</button>
+        </div>
+    </div>
+
+    <!-- 7. Paiement (Adapté pour un service Premium/Abonnement) -->
+    <div id="Screen_Paiement" class="screen p-4">
+        <button onclick="navigate('Screen_Accueil', false, 'slide-right')" class="absolute top-4 left-4 text-primary font-semibold text-2xl mt-1">&larr;</button>
+        <div class="mt-16 space-y-4">
+            <h2 class="text-2xl font-semibold mb-4 px-2">Abonnement AgriPulse Pro</h2>
+            <div class="card p-4 mb-4 border-primary border-2">
+                <h3 class="text-lg font-semibold text-primary">Abonnement Annuel Recommandé</h3>
+                <p class="text-3xl font-bold text-primary mt-1">5 000 F CFA <span class="text-lg font-normal text-gray-600">/ An</span></p>
+                <p class="text-sm text-gray-600 mt-2">Accès illimité aux conseils premium, alertes en temps réel et support prioritaire.</p>
+            </div>
+
+            <h3 class="font-semibold px-2">Choisir Mode de Paiement</h3>
+            <div class="space-y-3">
+                <div class="card flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition duration-150">
+                    <span class="font-medium flex items-center space-x-2">
+                        <span class="text-xl">📱</span>
+                        <span>Airtel Money</span>
+                    </span>
+                    <span class="text-primary font-bold">Sélectionner</span>
+                </div>
+                <div class="card flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition duration-150">
+                     <span class="font-medium flex items-center space-x-2">
+                        <span class="text-xl">💰</span>
+                        <span>Moov Money</span>
+                    </span>
+                    <span class="text-primary font-bold">Sélectionner</span>
+                </div>
+                <div class="card flex items-center justify-between p-4 cursor-pointer hover:bg-gray-50 transition duration-150">
+                     <span class="font-medium flex items-center space-x-2">
+                        <span class="text-xl">🧑‍🌾</span>
+                        <span>Agent Local Agréé</span>
+                    </span>
+                    <span class="text-primary font-bold">Sélectionner</span>
+                </div>
+            </div>
+
+            <button class="btn-primary w-full mt-6" onclick="navigate('Screen_Activation')">Payer 5 000 F CFA maintenant</button>
+        </div>
+    </div>
+
+    <!-- 8. Confirmation/Activation (remplace Activation eSIM) -->
+    <div id="Screen_Activation" class="screen p-4 flex flex-col justify-center items-center text-center">
+        <div class="flex flex-col items-center">
+            <div class="w-24 h-24 bg-primary rounded-full mb-6 flex items-center justify-center animate-pulse">
+                <!-- Checkmark SVG -->
+                <svg class="icon-svg fill-white w-12 h-12" viewBox="0 0 24 24"><path d="M9 16.2L4.8 12L3.4 13.4L9 19L21 7L19.6 5.6L9 16.2Z"/></svg>
+            </div>
+            <h2 class="text-2xl font-semibold mb-4">Paiement Réussi !</h2>
+            <p class="text-lg text-gray-600">Votre abonnement AgriPulse Pro est actif. Les données sont en cours de synchronisation hors ligne.</p>
+            <button class="btn-primary mt-8" onclick="navigate('Screen_Accueil')">Accéder au Tableau de Bord</button>
+        </div>
+    </div>
+
+    <!-- 9. Suivi de Profil (Consommation) -->
+    <div id="Screen_Suivi" class="screen p-4">
+        <button onclick="navigate('Screen_Accueil', false, 'slide-right')" class="absolute top-4 left-4 text-primary font-semibold text-2xl mt-1">&larr;</button>
+        <div class="mt-16 space-y-4">
+            <h2 class="text-2xl font-semibold mb-4 px-2">Suivi de Profil</h2>
+            <div class="card p-4 flex items-center space-x-4">
+                <div class="w-16 h-16 bg-gray-200 rounded-full flex items-center justify-center">
+                    <svg class="icon-svg w-8 h-8 text-primary" viewBox="0 0 24 24"><path d="M12 4C14.21 4 16 5.79 16 8C16 10.21 14.21 12 12 12C9.79 12 8 10.21 8 8C8 5.79 9.79 4 12 4ZM12 14C16.42 14 20 15.79 20 18V20H4V18C4 15.79 7.58 14 12 14Z"/></svg>
+                </div>
+                <div>
+                    <p class="font-semibold text-xl">Haoua Enikoye</p>
+                    <p class="text-sm text-gray-500">Statut : <span class="text-primary font-medium">Vérifié (KYC)</span></p>
+                </div>
+            </div>
+
+            <!-- Indicateur de synchronisation hors ligne -->
+            <div class="card p-4">
+                <h3 class="text-lg font-semibold mb-3">Utilisation du Service Hors Ligne</h3>
+                <div class="h-4 w-full bg-gray-200 rounded-full mb-2">
+                    <div class="h-4 bg-primary rounded-full" style="width: 75%;"></div>
+                </div>
+                <p class="text-sm text-gray-600">75% des fiches techniques sont en cache sur votre téléphone.</p>
+                <button class="btn-secondary w-full mt-4" onclick="navigate('Screen_Historique')">Voir Historique des Transactions</button>
+            </div>
+
+            <div class="card p-4 space-y-3">
+                <div class="flex justify-between items-center">
+                    <span class="font-medium">Validité Abonnement</span>
+                    <span class="text-primary font-bold">Jusqu'au 25/11/2026</span>
+                </div>
+                <div class="flex justify-between items-center">
+                    <span class="font-medium">Langue</span>
+                    <span class="text-primary font-bold">Français</span>
+                </div>
+                <button class="btn-secondary w-full">Changer de Langue</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- 10. Support client (Chatbot IA) -->
+    <div id="Screen_Chatbot" class="screen p-4 flex flex-col justify-between">
+        <button onclick="navigate('Screen_Accueil', false, 'fade')" class="absolute top-4 left-4 text-primary font-semibold text-2xl mt-1">&larr;</button>
+        <div class="mt-16 flex flex-col space-y-4 overflow-y-auto flex-grow pb-4">
+            <h2 class="text-2xl font-semibold px-2">Chatbot Agri-IA</h2>
+            
+            <!-- Bulle IA -->
+            <div class="flex justify-start">
+                <div class="bg-primary text-white p-3 rounded-t-lg rounded-br-lg max-w-[80%] shadow-md">
+                    <p>Bonjour Moussa ! Je suis l'IA AgriPulse. Comment puis-je vous aider avec vos cultures ou les prix du marché aujourd'hui ?</p>
+                </div>
+            </div>
+            <!-- Bulle Utilisateur -->
+            <div class="flex justify-end">
+                <div class="bg-gray-200 text-text p-3 rounded-t-lg rounded-bl-lg max-w-[80%] shadow-sm">
+                    <p>Quel est le meilleur moment pour planter le Mil dans la région de Maradi ?</p>
+                </div>
+            </div>
+            <!-- Bulle IA 2 -->
+            <div class="flex justify-start">
+                <div class="bg-primary text-white p-3 rounded-t-lg rounded-br-lg max-w-[80%] shadow-md">
+                    <p>En général, la période optimale de semis du Mil à Maradi commence avec les premières pluies significatives, souvent <span class="font-bold">entre juin et début juillet</span>. </p>
+                </div>
+            </div>
+
+        </div>
+        
+        <!-- Zone de saisie du chat -->
+        <div class="p-4 border-t border-gray-200">
+            <div class="flex space-x-2">
+                <input type="text" placeholder="Posez votre question..." class="input-field flex-grow p-3 pl-4">
+                <button class="w-12 h-12 bg-primary rounded-full flex items-center justify-center transition duration-150 hover:bg-green-700">
+                    <svg class="icon-svg fill-white w-6 h-6" viewBox="0 0 24 24"><path d="M2.01 21L23 12L2.01 3L2 10L17 12L2 14L2.01 21Z"/></svg>
+                </button>
+            </div>
+            <button class="btn-secondary w-full text-sm mt-2">Contacter un Agent Humain</button>
+        </div>
+    </div>
+
+    <!-- 12. Historique des transactions -->
+    <div id="Screen_Historique" class="screen p-4">
+        <button onclick="navigate('Screen_Suivi', false, 'slide-right')" class="absolute top-4 left-4 text-primary font-semibold text-2xl mt-1">&larr;</button>
+        <div class="mt-16 space-y-4">
+            <h2 class="text-2xl font-semibold mb-4 px-2">Historique des Transactions</h2>
+            <div class="space-y-3">
+                <!-- Transaction 1 -->
+                <div class="card p-4 flex justify-between items-center hover:bg-gray-50 transition duration-150">
+                    <div>
+                        <p class="font-medium">Abonnement AgriPulse Pro</p>
+                        <p class="text-xs text-gray-500">Paiement via Moov Money</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-lg font-bold text-red-600">- 5 000 F CFA</p>
+                        <p class="text-xs text-gray-500">23/10/2025</p>
+                    </div>
+                </div>
+                <!-- Transaction 2 -->
+                <div class="card p-4 flex justify-between items-center hover:bg-gray-50 transition duration-150">
+                    <div>
+                        <p class="font-medium">Achat Fiche Technique (Sorgho)</p>
+                        <p class="text-xs text-gray-500">Paiement Agent Local</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-lg font-bold text-red-600">- 500 F CFA</p>
+                        <p class="text-xs text-gray-500">15/09/2025</p>
+                    </div>
+                </div>
+                <!-- Transaction 3 -->
+                <div class="card p-4 flex justify-between items-center hover:bg-gray-50 transition duration-150">
+                    <div>
+                        <p class="font-medium">Subvention Gouvernementale</p>
+                        <p class="text-xs text-gray-500">Dépôt direct</p>
+                    </div>
+                    <div class="text-right">
+                        <p class="text-lg font-bold text-green-600">+ 15 000 F CFA</p>
+                        <p class="text-xs text-gray-500">01/08/2025</p>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+
+</div>
+
+<script>
+    // Variables pour l'état et l'historique
+    let currentScreenId = 'Screen_Splash';
+    const header = document.getElementById('common-header');
+    const navBar = document.getElementById('nav-bar');
+    const chatbotBtn = document.getElementById('chatbot-btn');
+    const transitionDuration = 300; // Doit correspondre à la durée dans le CSS
+    
+    // Mappage des IDs d'écrans aux éléments DOM
+    const screens = {};
+    document.querySelectorAll('.screen').forEach(screen => {
+        screens[screen.id] = screen;
+    });
+
+    /**
+     * Navigue vers un nouvel écran avec les transitions spécifiées.
+     * @param {string} targetScreenId L'ID de l'écran cible.
+     * @param {boolean} isNavClick Indique si la navigation provient de la barre de navigation (non utilisé dans cette version).
+     * @param {string} transitionType Le type de transition ('slide-left' par défaut, 'slide-right' pour retour, 'fade' pour le chatbot).
+     */
+    function navigate(targetScreenId, isNavClick = false, transitionType = 'slide-left') {
+        const currentScreen = screens[currentScreenId];
+        const targetScreen = screens[targetScreenId];
+
+        if (!targetScreen) {
+            console.error(`Écran cible non trouvé: ${targetScreenId}`);
+            return;
+        }
+        
+        // Déterminer les classes de transition
+        let exitTransitionClass;
+        let enterTransitionClass;
+
+        const isBackAction = transitionType === 'slide-right'; 
+        const isFadeAction = transitionType === 'fade'; 
+
+        if (isBackAction) {
+            exitTransitionClass = 'slide-right-exit'; // L'écran actuel sort vers la droite
+            enterTransitionClass = 'slide-right-enter'; // Le nouvel écran vient de la gauche
+        } else if (isFadeAction) {
+            exitTransitionClass = 'fade-exit';
+            enterTransitionClass = ''; // Le fade-in est géré par la classe active
+        } else {
+            exitTransitionClass = 'slide-left-exit'; // L'écran actuel sort vers la gauche (par défaut)
+            enterTransitionClass = 'slide-left-enter'; // Le nouvel écran vient de la droite
+        }
+
+        // --- 1. Gestion de l'affichage du header et de la barre de navigation ---
+        const isAuthOrSplash = targetScreenId === 'Screen_Splash' || targetScreenId === 'Screen_Auth';
+        const hasNavBar = ['Screen_Accueil', 'Screen_Selection', 'Screen_Paiement', 'Screen_Suivi'].includes(targetScreenId);
+        
+        // Header
+        if (isAuthOrSplash || targetScreenId === 'Screen_Chatbot') {
+            header.classList.add('hidden');
+        } else {
+            header.classList.remove('hidden');
+        }
+        
+        // Nav Bar
+        if (hasNavBar) {
+            navBar.classList.remove('hidden');
+        } else {
+            navBar.classList.add('hidden');
+        }
+
+        // Chatbot Button (visible uniquement sur les écrans avec la barre de navigation)
+        if (hasNavBar && targetScreenId !== 'Screen_Chatbot') {
+            chatbotBtn.classList.remove('hidden');
+        } else {
+            chatbotBtn.classList.add('hidden');
+        }
+        
+        
+        // 2. Démarche de l'écran actuel (Sortie)
+        if (currentScreen && currentScreen !== targetScreen) {
+            currentScreen.classList.remove('active');
+            // Appliquer la classe d'animation de sortie
+            currentScreen.classList.add(exitTransitionClass);
+
+            // Retirer la classe d'animation de sortie après la transition (300ms) pour nettoyer le DOM
+            setTimeout(() => {
+                 currentScreen.classList.remove(exitTransitionClass);
+                 // S'assurer que la visibilité et le pointer-events sont bien masqués par le CSS par défaut
+            }, transitionDuration);
+        }
+        
+        // 3. Démarche du nouvel écran (Entrée)
+        // 3.1 Mettre l'écran en position initiale (caché) et visible
+        targetScreen.classList.add(enterTransitionClass);
+        targetScreen.style.visibility = 'visible';
+        targetScreen.style.pointerEvents = 'auto'; // Rendre cliquable immédiatement
+
+        // Forcer le reflow du navigateur pour s'assurer que les classes initiales sont appliquées
+        void targetScreen.offsetWidth;
+
+        // 3.2 Lancer la transition vers l'état actif (opacité: 1, transform: translateX(0))
+        targetScreen.classList.remove(enterTransitionClass); 
+        targetScreen.classList.add('active'); 
+        
+        currentScreenId = targetScreenId;
+
+        // 4. Mettre à jour la barre de navigation active
+        if (hasNavBar) {
+            document.querySelectorAll('.nav-item').forEach(item => {
+                item.classList.remove('active');
+                if (item.dataset.target === targetScreenId) {
+                    item.classList.add('active');
+                }
+            });
+        }
+    }
+
+    // Gère le premier chargement de l'application
+    document.addEventListener('DOMContentLoaded', () => {
+        // Le CSS par défaut gère le masquage des autres écrans
+        const splash = document.getElementById('Screen_Splash');
+        if (splash) {
+            // S'assurer que le splash est le seul actif au départ
+            splash.classList.add('active');
+        }
+    });
+</script>
+
+</body>
+</html>
